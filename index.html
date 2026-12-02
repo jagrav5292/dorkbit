@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DorkBit: a form-based Google dork builder and exposure-awareness library for authorised, educational OSINT.">
+  <meta name="theme-color" content="#0d1117">
+  <title>DorkBit | Advanced Google Dorking Panel</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Cpath d='M8 9h8a7 7 0 010 14H8z' fill='none' stroke='%23ffb454' stroke-width='3'/%3E%3Ccircle cx='23' cy='23' r='2.5' fill='%2352d6c4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0d1117"/><path d="M8 9h8a7 7 0 010 14H8z" fill="none" stroke="#ffb454" stroke-width="3"/><circle cx="23" cy="23" r="2.5" fill="#52d6c4"/></svg>
+      <div>
+        <h1>DorkBit</h1>
+        <p>Build search queries. Understand exposure.</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="builder" aria-selected="true">Builder</button>
+      <button role="tab" data-tab="templates" aria-selected="false">Templates</button>
+      <button role="tab" data-tab="history" aria-selected="false">History</button>
+      <button role="tab" data-tab="learn" aria-selected="false">Learn</button>
+    </nav>
+    <button class="profile-chip" id="profileBtn" type="button" aria-haspopup="dialog">
+      <span class="dot" aria-hidden="true"></span><span id="profileLabel">Create profile</span>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- ============ BUILDER ============ -->
+    <section id="tab-builder" class="tab" aria-labelledby="h-builder">
+      <div class="grid-2">
+        <form id="builderForm" class="panel" autocomplete="off" novalidate>
+          <h2 id="h-builder">Dork builder</h2>
+          <p class="muted">Fill in only the fields you need. DorkBit escapes values, validates them and assembles the query for you.</p>
+
+          <fieldset>
+            <legend>1. Scope</legend>
+            <label class="field">
+              <span>Domain you own or are authorised to assess <b class="req">required for opening in Google</b></span>
+              <input id="f-site" name="site" type="text" inputmode="url" placeholder="example.com" spellcheck="false">
+              <small class="err" id="e-site" role="alert"></small>
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>2. Keywords</legend>
+            <div class="cols">
+              <label class="field"><span>Words</span><input id="f-keywords" name="keywords" type="text" placeholder="annual report"></label>
+              <label class="field"><span>Exact phrase</span><input id="f-phrase" name="phrase" type="text" placeholder="internal use only"></label>
+            </div>
+            <label class="field"><span>Any of these (comma separated, joined with OR)</span><input id="f-anyOf" name="anyOf" type="text" placeholder="backup, old, archive"></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>3. Operators</legend>
+            <div class="cols">
+              <label class="field"><span><code>filetype:</code> (comma separated)</span><input id="f-filetype" name="filetype" type="text" placeholder="pdf, xlsx"><small class="err" id="e-filetype" role="alert"></small></label>
+              <label class="field"><span><code>intitle:</code></span><input id="f-intitle" name="intitle" type="text" placeholder="index of"></label>
+              <label class="field"><span><code>inurl:</code></span><input id="f-inurl" name="inurl" type="text" placeholder="admin"></label>
+              <label class="field"><span><code>intext:</code></span><input id="f-intext" name="intext" type="text" placeholder="confidential"></label>
+              <label class="field"><span><code>inanchor:</code></span><input id="f-inanchor" name="inanchor" type="text" placeholder="portal"></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>4. Date range</legend>
+            <div class="cols">
+              <label class="field"><span><code>after:</code></span><input id="f-after" name="after" type="date"><small class="err" id="e-after" role="alert"></small></label>
+              <label class="field"><span><code>before:</code></span><input id="f-before" name="before" type="date"><small class="err" id="e-before" role="alert"></small></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>5. Exclusions</legend>
+            <div class="cols">
+              <label class="field"><span>Exclude words</span><input id="f-excludeTerms" name="excludeTerms" type="text" placeholder="careers, news"></label>
+              <label class="field"><span>Exclude domains</span><input id="f-excludeSites" name="excludeSites" type="text" placeholder="blog.example.com"><small class="err" id="e-excludeSites" role="alert"></small></label>
+              <label class="field"><span>Exclude file types</span><input id="f-excludeFiletypes" name="excludeFiletypes" type="text" placeholder="html"><small class="err" id="e-excludeFiletypes" role="alert"></small></label>
+            </div>
+          </fieldset>
+
+          <div class="row">
+            <button type="button" class="btn ghost" id="resetBtn">Reset form</button>
+          </div>
+        </form>
+
+        <aside class="stack">
+          <div class="panel sticky" id="previewPanel">
+            <h2>Generated query</h2>
+            <div class="query-box" id="queryBox" aria-live="polite"><span class="placeholder">Your query will appear here.</span></div>
+            <div class="meta" id="queryMeta"></div>
+            <ul class="msgs" id="queryMsgs"></ul>
+            <div class="row">
+              <button type="button" class="btn primary" id="openBtn">Open in Google</button>
+              <button type="button" class="btn" id="copyBtn">Copy query</button>
+              <button type="button" class="btn" id="saveBtn">Save to history</button>
+            </div>
+            <label class="switch" title="When on, Open in Google needs a site: scope">
+              <input type="checkbox" id="scopeGuard" checked>
+              <span>Scope guard: require a <code>site:</code> domain before opening</span>
+            </label>
+          </div>
+
+          <div class="panel">
+            <h3>What this query does</h3>
+            <ol class="explain" id="explainList"><li class="muted">Add a field to see a step-by-step explanation.</li></ol>
+          </div>
+
+          <div class="panel">
+            <h3>Describe what you want to learn</h3>
+            <p class="muted">Offline suggestion helper. Example: <em>exposed backup files</em>.</p>
+            <div class="row">
+              <input id="suggestInput" type="text" placeholder="e.g. exposed backup files" aria-label="Plain-language description">
+              <button type="button" class="btn" id="suggestBtn">Suggest</button>
+            </div>
+            <div id="suggestOut" class="suggest-out" aria-live="polite"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ TEMPLATES ============ -->
+    <section id="tab-templates" class="tab" hidden aria-labelledby="h-templates">
+      <div class="panel">
+        <h2 id="h-templates">Template library</h2>
+        <p class="muted">Each template is a known exposure pattern. Enter your own domain, read the explanation, then build or open the query.</p>
+        <div class="filters">
+          <label class="field"><span>Your domain</span><input id="t-site" type="text" placeholder="example.com" spellcheck="false"><small class="err" id="e-tsite" role="alert"></small></label>
+          <label class="field"><span>Category</span><select id="t-cat"></select></label>
+          <label class="field"><span>Risk</span><select id="t-risk"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+          <label class="field grow"><span>Search</span><input id="t-search" type="search" placeholder="backup, login, env..."></label>
+        </div>
+        <p class="muted" id="t-count" aria-live="polite"></p>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- ============ HISTORY ============ -->
+    <section id="tab-history" class="tab" hidden aria-labelledby="h-history">
+      <div class="panel">
+        <div class="row between">
+          <div>
+            <h2 id="h-history">Saved query history</h2>
+            <p class="muted" id="historyWho"></p>
+          </div>
+          <div class="row">
+            <button class="btn" id="exportJson" type="button">Export JSON</button>
+            <button class="btn" id="exportCsv" type="button">Export CSV</button>
+            <button class="btn danger" id="clearHist" type="button">Clear all</button>
+          </div>
+        </div>
+        <div id="historyList" class="history"></div>
+      </div>
+    </section>
+
+    <!-- ============ LEARN ============ -->
+    <section id="tab-learn" class="tab" hidden aria-labelledby="h-learn">
+      <div class="panel">
+        <h2 id="h-learn">Learn: operators, ethics and defence</h2>
+        <p class="muted">Search operators are ordinary features of a search engine. What matters is whose systems you point them at.</p>
+      </div>
+      <div class="cards" id="opCards"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Rules of responsible use</h3>
+          <ol class="rules">
+            <li>Only investigate domains you own or have written permission to assess.</li>
+            <li>Never open, download or use data that belongs to someone else, even if it is visible.</li>
+            <li>If you find exposed data on a system you do not own, stop and report it to the owner through a published security contact.</li>
+            <li>Do not share screenshots that reveal personal data. Redact them.</li>
+            <li>Unauthorised access is an offence under laws such as the Information Technology Act, 2000 in India.</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <h3>Fixing what you find</h3>
+          <ol class="rules">
+            <li>Remove the file or restrict the path, then confirm with a direct request.</li>
+            <li>Rotate any secret that was exposed. Assume it was copied.</li>
+            <li>Request removal of cached or indexed copies through Google Search Console.</li>
+            <li>Turn off directory listing and debug output in production.</li>
+            <li>Repeat the same dorks after each release to catch regressions.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><strong>For education and authorised assessment only.</strong> DorkBit builds search queries in your browser. It does not run searches, scrape results or store anything on a server.</p>
+  </footer>
+
+  <!-- ============ DIALOGS ============ -->
+  <dialog id="ackDialog" aria-labelledby="ackTitle">
+    <form method="dialog" id="ackForm">
+      <h2 id="ackTitle">Before you start</h2>
+      <p>Google dorks reveal what search engines have indexed. Used on your own systems they help you close gaps. Used on other people's systems without permission they can be unlawful.</p>
+      <label class="check"><input type="checkbox" id="ackBox"> I will only use DorkBit on domains I own or am authorised to assess, and I will report any exposure I find responsibly.</label>
+      <div class="row end"><button class="btn primary" id="ackBtn" type="submit" disabled>I understand, continue</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="profileDialog" aria-labelledby="profTitle">
+    <form method="dialog" id="profileForm">
+      <h2 id="profTitle">Student profile</h2>
+      <p class="muted">Profiles keep each student's history separate on a shared computer. They are stored in this browser only and have no password.</p>
+      <div id="profileList" class="plist"></div>
+      <label class="field"><span>New profile name</span><input id="p-name" type="text" maxlength="60" placeholder="Your name"></label>
+      <label class="field"><span>Roll number (optional)</span><input id="p-roll" type="text" maxlength="20" placeholder="e.g. 12345678901"></label>
+      <small class="err" id="e-profile" role="alert"></small>
+      <div class="row end">
+        <button class="btn" type="button" id="profileClose">Close</button>
+        <button class="btn primary" type="button" id="profileCreate">Create profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="tplDialog" aria-labelledby="tplTitle">
+    <div id="tplBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/suggest.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
